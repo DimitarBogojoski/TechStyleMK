@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="mk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TechStyle MK</title>
+<meta name="claude:search" content="TechStyle MK is a demo web shop in Macedonian for clothes and sneakers. You browse products, see recommendations, fill a cart, choose delivery and payment, track the order and view sales reports.">
+<style>
+:root{--bg:#f7f8f6;--card:#fff;--tx:#1d2320;--mu:#66706a;--ln:#dfe4df;--g:#2f7d5b;--gs:#e3f3e8;--rs:#fdeaea;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141816;--card:#1d2320;--tx:#e8ede9;--mu:#9aa59e;--ln:#333b36;--g:#4fae82;--gs:#203529;--rs:#3d2626;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141816;--card:#1d2320;--tx:#e8ede9;--mu:#9aa59e;--ln:#333b36;--g:#4fae82;--gs:#203529;--rs:#3d2626;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:14px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--ln)}nav b{margin-right:auto}a{color:var(--g);text-decoration:none;font-weight:600}
+main{max-width:860px;margin:auto;padding:16px}h1{font-size:21px;margin:4px 0 12px}h2{font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.c{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:10px}.grid .c{margin:0}
+.i{font-size:40px;text-align:center;background:var(--gs);border-radius:8px;padding:8px}
+.m{color:var(--mu);font-size:13px}.r{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0}
+button{background:var(--g);color:#fff;border:0;border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}button.s{background:var(--gs);color:var(--tx)}button:disabled{opacity:.4}
+input,select{width:100%;padding:8px;border:1px solid var(--ln);border-radius:7px;background:var(--card);color:var(--tx);font:inherit;margin:3px 0 8px}
+input[type=radio]{width:auto}.msg{background:var(--rs);padding:10px;border-radius:8px;margin-bottom:10px}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--ln);padding:6px;text-align:left}
+</style></head><body>
+<nav><b>TechStyle MK</b><a href="#shop">Каталог</a><a href="#cart">Кошничка (<span id="n">0</span>)</a><a href="#track">Достава</a><a href="#reports">Извештаи</a></nav>
+<main id="v"></main>
+<script>
+const P=[[1,'Патики Urban','👟','Број 42',3490,5,1,'Патики'],[2,'Чорапи Sport','🧦','39–42',290,20,2,'Додатоци'],[3,'Ранец City','🎒','Црн',1490,6,0,'Додатоци'],[4,'Дуксер Basic','🧥','M',1890,8,0,'Облека'],[5,'Маица Logo','👕','M',690,2,0,'Облека'],[6,'Патики Run','👟','Број 42',3990,3,0,'Патики']].map(a=>({id:a[0],name:a[1],icon:a[2],size:a[3],price:a[4],stock:a[5],res:a[6],cat:a[7]}));
+const REL={1:[2,3,6],2:[1,5],3:[4,2],4:[5,3],5:[4,2],6:[2,3,1]},C={'Курир А':150,'Курир Б':180},ST=['CREATED','HANDED_OVER','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED'];
+const MK={CREATED:'Креирана',HANDED_OVER:'Предадена на курир',IN_TRANSIT:'Во транспорт',OUT_FOR_DELIVERY:'Во испорака',DELIVERED:'Доставена',FAILED_ATTEMPT:'Неуспешен обид',UNDELIVERABLE:'Неиспорачана',CANCELLED:'Откажана'};
+let S={cart:[],orders:[],stock:{},ship:{courier:'Курир А'},code:'',msg:'',seq:1042,track:null};
+try{const x=JSON.parse(localStorage.getItem('ts'));if(x)S=x}catch(e){}
+P.forEach(p=>S.stock[p.id]??={s:p.stock,r:p.res});
+const $=id=>document.getElementById(id),p=id=>P[id-1],av=id=>S.stock[id].s-S.stock[id].r,d=n=>n.toLocaleString('mk-MK')+' ден.',esc=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const sum=()=>S.cart.reduce((a,i)=>a+p(i.id).price*i.q,0),disc=()=>S.code==='TECH10'&&sum()>=2000?Math.round(sum()*.1):0,total=()=>sum()-disc()+C[S.ship.courier];
+function add(id,rec){const i=S.cart.find(x=>x.id===id);if((i?i.q:0)>=av(id))S.msg='Нема повеќе залиха.';else if(i)i.q++;else S.cart.push({id,q:1,rec});draw()}
+function qty(id,n){const i=S.cart.find(x=>x.id===id);i.q=Math.min(i.q+n,av(id));if(i.q<1)S.cart=S.cart.filter(x=>x!==i);draw()}
+const card=(x,rec)=>`<div class="c"><div class="i">${x.icon}</div><b>${x.name}</b><div class="m">${x.size} · залиха ${av(x.id)}</div><div class="r"><b>${d(x.price)}</b><button onclick="add(${x.id},${rec})" ${av(x.id)?'':'disabled'}>Додај</button></div>${rec?'':`<a href="#product-${x.id}">Детали и препораки</a>`}</div>`;
+function recs(ids,title){const l=[...new Set(ids.flatMap(i=>REL[i]))].filter(i=>av(i)>0&&!ids.includes(i)&&!S.cart.some(c=>c.id===i)).slice(0,3);return l.length?`<h2>${title}</h2><div class="grid">${l.map(i=>card(p(i),true)).join('')}</div>`:''}
+const totals=()=>`<div class="r"><span>Меѓузбир</span><b>${d(sum())}</b></div><div class="r"><span>Попуст</span><b>−${d(disc())}</b></div><div class="r"><span>Достава (${S.ship.courier})</span><b>${d(C[S.ship.courier])}</b></div><div class="r"><span>Вкупно</span><b>${d(total())}</b></div>`;
+function voucher(){S.code=$('code').value.trim().toUpperCase();S.msg=disc()?'':'Ваучерот не важи (пробај TECH10, минимум 2.000 ден.).';draw()}
+function ship(e){e.preventDefault();for(const k of['email','name','street','city','phone'])S.ship[k]=$(k).value;location.hash='payment'}
+function pay(){const m=document.querySelector('[name=m]:checked').value,ok=m==='COD'||$('psp').value==='ok';
+ if(S.cart.some(i=>i.q>av(i.id))){S.msg='Нема доволна залиха. Коригирајте ја кошничката.';return draw()}
+ if(!ok){S.orders.push({no:'TS-'+S.seq++,email:S.ship.email,items:S.cart.map(i=>({...i})),total:total(),paid:false,courier:S.ship.courier,st:'CANCELLED',tries:0,log:['CANCELLED']});S.msg='Плаќањето е одбиено. Нарачката е откажана и залихата е ослободена; обидете се повторно.';return draw()}
+ S.cart.forEach(i=>S.stock[i.id].r+=i.q);
+ const o={no:'TS-'+S.seq++,email:S.ship.email,items:S.cart,disc:disc(),total:total(),method:m,paid:m==='CARD',courier:S.ship.courier,st:'CREATED',tries:0,log:['CREATED']};
+ S.orders.push(o);S.cart=[];S.code='';S.track=o.no;location.hash='track'}
+function move(no,fail){const o=S.orders.find(x=>x.no===no),each=f=>o.items.forEach(i=>f(S.stock[i.id],i.q));
+ if(fail==='cancel'){each((s,q)=>s.r-=q);o.st='CANCELLED'}
+ else if(fail){o.tries++;o.st=o.tries<2?'FAILED_ATTEMPT':'UNDELIVERABLE';if(o.tries>1)each((s,q)=>s.s+=q)}
+ else{o.st=o.st==='FAILED_ATTEMPT'?'OUT_FOR_DELIVERY':ST[ST.indexOf(o.st)+1];if(o.st==='HANDED_OVER')each((s,q)=>{s.s-=q;s.r-=q});if(o.st==='DELIVERED')o.paid=true}
+ o.log.push(o.st);draw()}
+function find(){const o=S.orders.find(x=>x.no===$('no').value.trim()&&x.email===$('em').value.trim());S.track=o?o.no:null;S.msg=o?'':'Податоците не се совпаѓаат.';draw()}
+const table=(h,r)=>`<div class="c w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(a=>`<tr>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}">Нема податоци.</td></tr>`}</table></div>`;
+const V={
+shop:()=>`<h1>Каталог</h1><input id="q" placeholder="Пребарај производ или категорија" oninput="document.querySelectorAll('#g .c').forEach((c,i)=>c.hidden=!(P[i].name+P[i].cat).toLowerCase().includes(this.value.toLowerCase()))"><div class="grid" id="g">${P.map(x=>card(x,false)).join('')}</div>`,
+product:id=>`<h1>${p(id).name}</h1><div style="max-width:260px">${card(p(id),false)}</div>${recs([id],'Често купено заедно')}`,
+cart:()=>`<h1>Кошничка</h1>${S.cart.map(i=>`<div class="c r"><span>${p(i.id).icon} <b>${p(i.id).name}</b> <span class="m">${p(i.id).size}${i.rec?' · од препорака':''}</span></span><span><button class="s" onclick="qty(${i.id},-1)">−</button> ${i.q} <button class="s" onclick="qty(${i.id},1)">+</button> <b>${d(p(i.id).price*i.q)}</b></span></div>`).join('')||'<p>Кошничката е празна.</p>'}${S.cart.length?`<div class="c">${totals()}<a href="#delivery"><button>Продолжи кон достава</button></a></div>${recs(S.cart.map(i=>i.id),'Ви препорачуваме')}`:''}`,
+delivery:()=>`<h1>Достава</h1><form class="c" onsubmit="ship(event)">${[['email','Е-пошта','email'],['name','Име и презиме'],['street','Улица и број'],['city','Град'],['phone','Телефон','tel']].map(f=>`<label>${f[1]}<input id="${f[0]}" type="${f[2]||'text'}" required value="${esc(S.ship[f[0]])}"></label>`).join('')}<label>Курир<select onchange="S.ship.courier=this.value;save()">${Object.entries(C).map(([k,v])=>`<option value="${k}" ${k===S.ship.courier?'selected':''}>${k} — ${v} ден.</option>`).join('')}</select></label><button ${S.cart.length?'':'disabled'}>Продолжи кон плаќање</button></form>`,
+payment:()=>`<h1>Плаќање</h1><div class="c"><label>Ваучер<input id="code" value="${esc(S.code)}" placeholder="TECH10"></label><button class="s" onclick="voucher()">Примени</button></div><div class="c"><label><input type="radio" name="m" value="CARD" checked> Картичка</label><br><label><input type="radio" name="m" value="COD"> Плаќање со откуп</label><p class="m">Демо: не се внесуваат вистински картички. Изберете одговор од платежниот провајдер.</p><select id="psp"><option value="ok">PSP: успешно плаќање</option><option value="no">PSP: одбиено плаќање</option></select></div><div class="c">${totals()}<button onclick="pay()" ${S.cart.length&&S.ship.email?'':'disabled'}>Потврди нарачка</button></div>`,
+track:()=>{const o=S.orders.find(x=>x.no===S.track),end=o&&['DELIVERED','UNDELIVERABLE','CANCELLED'].includes(o.st);return`<h1>Следење на достава</h1><div class="c"><input id="no" placeholder="Број на нарачка" value="${o?o.no:''}"><input id="em" placeholder="Е-пошта" value="${o?esc(o.email):''}"><button onclick="find()">Провери</button></div>${o?`<div class="c"><h2>${o.no}: ${MK[o.st]}</h2><div>${d(o.total)} · ${o.courier} · ${o.paid?'платено':o.st==='CANCELLED'?'без наплата':'чека наплата'}</div><ol>${o.log.map(s=>`<li>${MK[s]}</li>`).join('')}</ol><p class="m">Демо симулација на курир</p><button onclick="move('${o.no}')" ${end?'disabled':''}>Следен статус</button> <button class="s" onclick="move('${o.no}',1)" ${o.st==='OUT_FOR_DELIVERY'?'':'disabled'}>Неуспешен обид</button> <button class="s" onclick="move('${o.no}','cancel')" ${o.st==='CREATED'?'':'disabled'}>Откажи</button></div>`:''}`},
+reports:()=>{const ok=S.orders.filter(o=>!['CANCELLED','UNDELIVERABLE'].includes(o.st)),rev=ok.reduce((a,o)=>a+o.total,0),rec=ok.flatMap(o=>o.items).filter(i=>i.rec).reduce((a,i)=>a+p(i.id).price*i.q,0);return`<h1>Извештаи (управител)</h1><h2>Продажба и препораки</h2>${table(['Нарачки','Приход','Просечна нарачка','Од препораки (пред попуст)'],ok.length?[[ok.length,d(rev),d(Math.round(rev/ok.length)),d(rec)]]:[])}<h2>Нарачки и достава</h2>${table(['Број','Статус','Курир','Износ'],S.orders.map(o=>[o.no,MK[o.st],o.courier,d(o.total)]))}<h2>Ниска залиха (достапно ≤ 3)</h2>${table(['Производ','Залиха','Резервирано','Достапно'],P.filter(x=>av(x.id)<=3).map(x=>[x.name,S.stock[x.id].s,S.stock[x.id].r,av(x.id)]))}<button class="s" onclick="try{localStorage.removeItem('ts')}catch(e){}S={cart:[],orders:[],stock:{},ship:{courier:'Курир А'},code:'',msg:'',seq:1042};P.forEach(x=>S.stock[x.id]={s:x.stock,r:x.res});draw()">Ресетирај демо</button>`}};
+function save(){try{localStorage.setItem('ts',JSON.stringify(S))}catch(e){}}
+function draw(){const[k,id]=(location.hash.slice(1)||'shop').split('-');$('v').innerHTML=(S.msg?`<div class="msg">${S.msg}</div>`:'')+(V[k]||V.shop)(+id||1);$('n').textContent=S.cart.reduce((a,i)=>a+i.q,0);S.msg='';save()}
+onhashchange=draw;draw();
+</script></body></html>
